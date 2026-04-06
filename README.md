@@ -49,19 +49,134 @@ aiogram Bot (bot.py)
 
 ## Setup
 
-1. Clone the repo
-2. Create virtual environment and install dependencies:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # Linux/Mac
-   pip install -r requirements.txt
-   ```
-3. Copy `.env.example` to `.env` and fill in your values
-4. Set up 3X-UI panel with VLESS+Reality inbound
-5. Run the bot:
-   ```bash
-   python bot.py
-   ```
+### Prerequisites
+
+- VPS with Linux (Ubuntu 22.04+ recommended), minimum 1 CPU / 512 MB RAM
+- Domain name (optional, but recommended for Reality SNI)
+- Python 3.10+
+- USDT TRC20 wallet (for receiving payments)
+
+### Step 1: Install 3X-UI (VPN panel)
+
+```bash
+# SSH into your VPS
+bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+```
+
+After installation:
+1. Open `https://YOUR_SERVER_IP:2053` in your browser
+2. Log in with the credentials shown during install
+3. Go to **Inbounds** -> **Add Inbound**
+4. Configure:
+   - Protocol: **VLESS**
+   - Transport: **TCP**
+   - Security: **Reality**
+   - Dest (SNI): `www.google.com:443` (or any popular site)
+   - Click **Generate** for keys (public + private)
+   - Note the **Inbound ID** (usually `1`)
+5. Save the inbound
+
+### Step 2: Create Telegram Bot
+
+1. Open [@BotFather](https://t.me/BotFather) in Telegram
+2. Send `/newbot`, choose a name and username
+3. Copy the **bot token**
+4. Send `/mybots` -> your bot -> **Bot Settings** -> **Inline Mode** -> disable it
+5. Find your own Telegram ID: send any message to [@userinfobot](https://t.me/userinfobot)
+
+### Step 3: Deploy the Bot
+
+```bash
+# Clone the repo
+git clone https://github.com/YOUR_USERNAME/savenet-vpn-bot.git
+cd savenet-vpn-bot
+
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Configure environment
+cp .env.example .env
+nano .env
+```
+
+Fill in `.env`:
+```
+BOT_TOKEN=123456:ABC-DEF...        # from BotFather
+BOT_USERNAME=YourBotName            # without @
+ADMIN_ID=123456789                  # your Telegram ID
+USDT_WALLET=TYourWalletAddress...   # TRC20 address
+XRAY_URL=https://1.2.3.4:2053/path # 3X-UI panel URL
+XRAY_USER=admin                     # 3X-UI login
+XRAY_PASS=password                  # 3X-UI password
+XRAY_INBOUND_ID=1                   # inbound ID from step 1
+SERVER_HOST=1.2.3.4                 # your VPS IP
+SERVER_PORT=443                     # VLESS port from inbound
+```
+
+### Step 4: Run
+
+```bash
+# Test run (foreground)
+python bot.py
+
+# Production run (background, survives SSH disconnect)
+nohup venv/bin/python bot.py > bot.log 2>&1 &
+
+# Or create a systemd service (recommended)
+```
+
+#### Systemd service (optional, auto-restart on crash):
+
+```bash
+sudo tee /etc/systemd/system/vpn-bot.service << 'EOF'
+[Unit]
+Description=SaveNet VPN Bot
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/savenet-vpn-bot
+ExecStart=/root/savenet-vpn-bot/venv/bin/python bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable vpn-bot
+sudo systemctl start vpn-bot
+
+# Check status
+sudo systemctl status vpn-bot
+# View logs
+journalctl -u vpn-bot -f
+```
+
+### Step 5: Test
+
+1. Open your bot in Telegram
+2. Send `/start` - you should see the welcome menu
+3. Try entering a promo code: `VPN-FREE-0001` (gives 7 days free)
+4. Check admin panel: `/admin`, `/stats`
+
+### Customization
+
+| What | Where |
+|------|-------|
+| Subscription prices | `handlers/user.py` -> `plans_kb()`, `handlers/payment.py` -> `BASE_PRICES` |
+| Discount percentages | `handlers/user.py` -> `_discount_for_user()` |
+| Promo code count/duration | `database.py` -> `_seed_promo_codes()` |
+| Referral threshold | `handlers/admin.py` -> `new_count % 7` |
+| Payment check interval | `bot.py` -> scheduler `seconds=30` |
+| Expiry check interval | `bot.py` -> scheduler `hours=6` |
+| Bot messages | `handlers/*.py` - all text strings |
 
 ## Database
 
