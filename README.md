@@ -198,3 +198,7 @@ SQLite with 5 tables:
 ## License
 
 MIT
+
+---
+
+**More projects:** [lcr154.github.io](https://lcr154.github.io) | [ZenMind Bot](https://github.com/lcr154/zenmind-bot) | [Video Downloader](https://github.com/lcr154/video-downloader-ext)
