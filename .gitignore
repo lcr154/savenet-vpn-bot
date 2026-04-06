@@ -1,0 +1,9 @@
+.env
+*.db
+__pycache__/
+venv/
+*.pyc
+*.log
+nohup.out
+.idea/
+.vscode/
